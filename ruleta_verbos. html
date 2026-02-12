@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Ruleta Verbos Neerlandés</title>
+
+<style>
+body{
+    font-family: Arial;
+    text-align:center;
+    background:#f0f8ff;
+}
+
+#rouletteContainer{
+    position:relative;
+    width:450px;
+    height:450px;
+    margin:20px auto;
+}
+
+#rouletteCanvas{
+    border-radius:50%;
+    box-shadow:0 4px 12px rgba(0,0,0,0.3);
+}
+
+#pointer{
+    position:absolute;
+    top:-10px;
+    left:215px;
+    width:20px;
+    height:40px;
+    background:red;
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+    z-index:10;
+}
+
+button{
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    background:#2a9d8f;
+    color:white;
+    cursor:pointer;
+    font-size:16px;
+}
+
+input{
+    padding:10px;
+    width:70%;
+    margin-top:10px;
+    font-size:16px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎡 Ruleta Completa de Verbos</h1>
+
+<div id="rouletteContainer">
+    <canvas id="rouletteCanvas" width="450" height="450"></canvas>
+    <div id="pointer"></div>
+</div>
+
+<button onclick="spinRoulette()">Girar Ruleta</button>
+
+<h3 id="verboSeleccionado"></h3>
+<p><strong>Tipo:</strong> <span id="tipoVerbo"></span></p>
+<p><strong>Sujeto:</strong> <span id="sujeto"></span></p>
+<p><strong>Frase:</strong> <span id="frase"></span></p>
+
+<input id="respuesta" placeholder="Escribe la conjugación">
+<br><br>
+<button onclick="checkAnswer()">Comprobar</button>
+
+<p id="feedback"></p>
+<p id="score">Score: 0 / 0</p>
+
+<script>
+
+// ===== LISTA COMPLETA DE VERBOS =====
+const cartas = [
+{verbo:"zijn getrouwd", tipo:"completo", frase:"______ gelukkig.", respuestas:{Ik:"ben getrouwd",Jij:"bent getrouwd",Hij:"is getrouwd",Zij_singular:"is getrouwd",Wij:"zijn getrouwd",Jullie:"zijn getrouwd",Zij_plural:"zijn getrouwd"}},
+{verbo:"gaan", tipo:"completo", frase:"______ naar school.", respuestas:{Ik:"ga",Jij:"gaat",Hij:"gaat",Zij_singular:"gaat",Wij:"gaan",Jullie:"gaan",Zij_plural:"gaan"}},
+{verbo:"zitten", tipo:"completo", frase:"______ op de stoel.", respuestas:{Ik:"zit",Jij:"zit",Hij:"zit",Zij_singular:"zit",Wij:"zitten",Jullie:"zitten",Zij_plural:"zitten"}},
+{verbo:"zijn", tipo:"completo", frase:"______ moe.", respuestas:{Ik:"ben",Jij:"bent",Hij:"is",Zij_singular:"is",Wij:"zijn",Jullie:"zijn",Zij_plural:"zijn"}},
+{verbo:"zorgen voor", tipo:"completo", frase:"______ de kinderen.", respuestas:{Ik:"zorg voor",Jij:"zorgt voor",Hij:"zorgt voor",Zij_singular:"zorgt voor",Wij:"zorgen voor",Jullie:"zorgen voor",Zij_plural:"zorgen voor"}},
+{verbo:"wandelen", tipo:"completo", frase:"______ elke ochtend.", respuestas:{Ik:"wandel",Jij:"wandelt",Hij:"wandelt",Zij_singular:"wandelt",Wij:"wandelen",Jullie:"wandelen",Zij_plural:"wandelen"}},
+{verbo:"moeten", tipo:"completo", frase:"______ naar huis gaan.", respuestas:{Ik:"moet",Jij:"moet",Hij:"moet",Zij_singular:"moet",Wij:"moeten",Jullie:"moeten",Zij_plural:"moeten"}},
+{verbo:"worden", tipo:"completo", frase:"______ dokter.", respuestas:{Ik:"word",Jij:"wordt",Hij:"wordt",Zij_singular:"wordt",Wij:"worden",Jullie:"worden",Zij_plural:"worden"}},
+{verbo:"hebben", tipo:"completo", frase:"______ een hond.", respuestas:{Ik:"heb",Jij:"hebt",Hij:"heeft",Zij_singular:"heeft",Wij:"hebben",Jullie:"hebben",Zij_plural:"hebben"}},
+{verbo:"koken", tipo:"completo", frase:"______ elke dag.", respuestas:{Ik:"kook",Jij:"kookt",Hij:"kookt",Zij_singular:"kookt",Wij:"koken",Jullie:"koken",Zij_plural:"koken"}},
+{verbo:"betalen", tipo:"completo", frase:"______ voor het eten.", respuestas:{Ik:"betaal",Jij:"betaalt",Hij:"betaalt",Zij_singular:"betaalt",Wij:"betalen",Jullie:"betalen",Zij_plural:"betalen"}},
+{verbo:"rijden", tipo:"completo", frase:"______ naar school.", respuestas:{Ik:"rijd",Jij:"rijdt",Hij:"rijdt",Zij_singular:"rijdt",Wij:"rijden",Jullie:"rijden",Zij_plural:"rijden"}},
+{verbo:"ophalen", tipo:"separable", frase:"______ mijn broer van school op.", respuestas:{Ik:"haal",Jij:"haalt",Hij:"haalt",Zij_singular:"haalt",Wij:"halen",Jullie:"halen",Zij_plural:"halen"}},
+{verbo:"opstaan", tipo:"separable", frase:"______ om 7 uur op.", respuestas:{Ik:"sta",Jij:"staat",Hij:"staat",Zij_singular:"staat",Wij:"staan",Jullie:"staan",Zij_plural:"staan"}},
+{verbo:"werken", tipo:"completo", frase:"______ hard.", respuestas:{Ik:"werk",Jij:"werkt",Hij:"werkt",Zij_singular:"werkt",Wij:"werken",Jullie:"werken",Zij_plural:"werken"}},
+{verbo:"tanden poetsen", tipo:"completo", frase:"______ elke ochtend tanden.", respuestas:{Ik:"poets",Jij:"poetst",Hij:"poetst",Zij_singular:"poetst",Wij:"poetsen",Jullie:"poetsen",Zij_plural:"poetsen"}},
+{verbo:"heten", tipo:"completo", frase:"______ Anna.", respuestas:{Ik:"heet",Jij:"heet",Hij:"heet",Zij_singular:"heet",Wij:"heten",Jullie:"heten",Zij_plural:"heten"}},
+{verbo:"komen", tipo:"completo", frase:"______ morgen.", respuestas:{Ik:"kom",Jij:"komt",Hij:"komt",Zij_singular:"komt",Wij:"komen",Jullie:"komen",Zij_plural:"komen"}},
+{verbo:"vertrekken", tipo:"completo", frase:"______ om 8 uur.", respuestas:{Ik:"vertrek",Jij:"vertrekt",Hij:"vertrekt",Zij_singular:"vertrekt",Wij:"vertrekken",Jullie:"vertrekken",Zij_plural:"vertrekken"}},
+{verbo:"komen uit", tipo:"completo", frase:"______ Nederland.", respuestas:{Ik:"kom uit",Jij:"komt uit",Hij:"komt uit",Zij_singular:"komt uit",Wij:"komen uit",Jullie:"komen uit",Zij_plural:"komen uit"}},
+{verbo:"wonen", tipo:"completo", frase:"______ in Amsterdam.", respuestas:{Ik:"woon",Jij:"woont",Hij:"woont",Zij_singular:"woont",Wij:"wonen",Jullie:"wonen",Zij_plural:"wonen"}},
+{verbo:"spelen", tipo:"completo", frase:"______ voetbal.", respuestas:{Ik:"speel",Jij:"speelt",Hij:"speelt",Zij_singular:"speelt",Wij:"spelen",Jullie:"spelen",Zij_plural:"spelen"}},
+{verbo:"spellen", tipo:"completo", frase:"______ het woord.", respuestas:{Ik:"spel",Jij:"spelt",Hij:"spelt",Zij_singular:"spelt",Wij:"spellen",Jullie:"spellen",Zij_plural:"spellen"}}
+];
+
+const sujetos = ["Ik","Jij","Hij","Zij_singular","Wij","Jullie","Zij_plural"];
+const mostrarSujeto = {
+Ik:"Ik",Jij:"Jij",Hij:"Hij",Zij_singular:"Zij (singular)",Wij:"Wij",Jullie:"Jullie",Zij_plural:"Zij (plural)"
+};
+
+let currentCard = null;
+let currentSujeto = null;
+let score = 0;
+let total = 0;
+
+let canvas = document.getElementById("rouletteCanvas");
+let ctx = canvas.getContext("2d");
+let rotation = 0;
+
+// ===== DIBUJAR RULETA =====
+function drawRoulette(){
+    const num = cartas.length;
+    const angle = (2*Math.PI)/num;
+    ctx.clearRect(0,0,450,450);
+    for(let i=0;i<num;i++){
+        ctx.beginPath();
+        ctx.moveTo(225,225);
+        ctx.arc(225,225,225,i*angle+rotation,(i+1)*angle+rotation);
+        ctx.fillStyle = `hsl(${i*15},70%,60%)`;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(225,225);
+        ctx.rotate(i*angle + angle/2 + rotation);
+        ctx.fillStyle="white";
+        ctx.textAlign="right";
+        ctx.font="12px Arial";
+        ctx.fillText(cartas[i].verbo,200,5);
+        ctx.restore();
+    }
+}
+
+drawRoulette();
+
+// ===== GIRAR =====
+function spinRoulette(){
+    const num = cartas.length;
+    const angle = (2*Math.PI)/num;
+
+    // Elegimos el verbo ANTES
+    const selectedIndex = Math.floor(Math.random()*num);
+
+    // Calculamos ángulo exacto para que quede arriba
+    const targetAngle = (2*Math.PI) - (selectedIndex*angle) - (angle/2);
+
+    // Añadimos vueltas extra
+    const extraSpins = (Math.floor(Math.random()*3)+4) * 2*Math.PI;
+
+    const finalRotation = extraSpins + targetAngle;
+
+    const duration = 3000;
+    let start = null;
+
+    function animate(timestamp){
+        if(!start) start = timestamp;
+        let progress = timestamp - start;
+        let percent = progress/duration;
+        if(percent>1) percent=1;
+        rotation = finalRotation*percent;
+        drawRoulette();
+
+        if(percent<1){
+            requestAnimationFrame(animate);
+        } else {
+            rotation = finalRotation%(2*Math.PI);
+            currentCard = cartas[selectedIndex];
+            currentSujeto = sujetos[Math.floor(Math.random()*sujetos.length)];
+            document.getElementById("verboSeleccionado").innerText = "Verbo: " + currentCard.verbo;
+            document.getElementById("tipoVerbo").innerText = currentCard.tipo;
+            document.getElementById("sujeto").innerText = mostrarSujeto[currentSujeto];
+            document.getElementById("frase").innerText = currentCard.frase;
+            document.getElementById("respuesta").value = "";
+            document.getElementById("feedback").innerText = "";
+        }
+    }
+
+    requestAnimationFrame(animate);
+}
+
+// ===== COMPROBAR =====
+function checkAnswer(){
+    if(!currentCard) return;
+    let user = document.getElementById("respuesta").value.trim().toLowerCase();
+    let correcta = currentCard.respuestas[currentSujeto];
+    total++;
+    if(user === correcta){
+        score++;
+        document.getElementById("feedback").innerText = "✅ Correcto";
+    }else{
+        document.getElementById("feedback").innerText = "❌ Incorrecto. Correcta: "+correcta;
+    }
+    document.getElementById("score").innerText = "Score: "+score+" / "+total;
+}
+
+</script>
+</body>
+</html>
